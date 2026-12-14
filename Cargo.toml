@@ -1,0 +1,9 @@
+[package]
+name = "glrender"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bytemuck = "1.25.2"
+glam = "0.34.3"
+glow = "0.18.0"

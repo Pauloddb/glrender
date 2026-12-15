@@ -165,6 +165,19 @@ impl<'ctx> VertexArray<'ctx> {
         Ok(())
     }
 
+    pub fn set_element_buffer(&self, buffer: &Buffer) -> Result<(), VertexArrayError> {
+        if buffer.target != BufferTarget::ElementArray {
+            return Err(VertexArrayError::InvalidBufferTarget);
+        }
+
+        unsafe {
+            self.ctx
+                .vertex_array_element_buffer(self.id, Some(buffer.id));
+        }
+
+        Ok(())
+    }
+
     pub fn set_attribute(&self, location: u32, bind_idx: u32, format: VertexAttributeFormat) {
         let size = format.components as i32;
         let data_type = format.comp_type.into();

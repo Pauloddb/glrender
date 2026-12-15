@@ -121,6 +121,12 @@ impl<'ctx> VertexArray<'ctx> {
         Ok(Self { ctx, id })
     }
 
+    pub(crate) fn bind(&self) {
+        unsafe {
+            self.ctx.bind_vertex_array(Some(self.id));
+        }
+    }
+
     pub fn set_vertex_buffer(
         &self,
         bind_idx: u32,
@@ -176,6 +182,14 @@ impl<'ctx> VertexArray<'ctx> {
                 .vertex_array_attrib_binding_f32(self.id, location, bind_idx);
 
             self.ctx.enable_vertex_array_attrib(self.id, location);
+        }
+    }
+
+    pub fn set_binding_divisor(&self, bind_idx: u32, divisor: u32) {
+        self.bind();
+
+        unsafe {
+            self.ctx.vertex_binding_divisor(bind_idx, divisor);
         }
     }
 }

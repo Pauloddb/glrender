@@ -6,6 +6,7 @@ use crate::resources::buffer::{Buffer, BufferTarget};
 pub enum AttributeType {
     Float,
     Double,
+    Byte,
     UnsignedByte,
     Short,
     UnsignedShort,
@@ -18,6 +19,7 @@ impl From<AttributeType> for u32 {
         match value {
             AttributeType::Float => glow::FLOAT,
             AttributeType::Double => glow::DOUBLE,
+            AttributeType::Byte => glow::BYTE,
             AttributeType::UnsignedByte => glow::UNSIGNED_BYTE,
             AttributeType::Short => glow::SHORT,
             AttributeType::UnsignedShort => glow::UNSIGNED_SHORT,
@@ -70,7 +72,8 @@ impl VertexAttributeFormat {
 
         let is_integer = matches!(
             self.comp_type,
-            AttributeType::UnsignedByte
+            AttributeType::Byte
+                | AttributeType::UnsignedByte
                 | AttributeType::Short
                 | AttributeType::UnsignedShort
                 | AttributeType::Int
@@ -83,13 +86,24 @@ impl VertexAttributeFormat {
                     return Err(AttributeFormatError::InvalidNormalization);
                 }
             }
-            AttributeInterpretation::Integer if !is_integer => {
-                return Err(AttributeFormatError::InvalidTypeInterpretation);
+            AttributeInterpretation::Integer => {
+                if !is_integer {
+                    return Err(AttributeFormatError::InvalidTypeInterpretation);
+                }
+
+                if self.normalized {
+                    return Err(AttributeFormatError::InvalidNormalization);
+                }
             }
-            AttributeInterpretation::Double if self.comp_type != AttributeType::Double => {
-                return Err(AttributeFormatError::InvalidTypeInterpretation);
+            AttributeInterpretation::Double => {
+                if self.comp_type != AttributeType::Double {
+                    return Err(AttributeFormatError::InvalidTypeInterpretation);
+                }
+
+                if self.normalized {
+                    return Err(AttributeFormatError::InvalidNormalization);
+                }
             }
-            _ => {}
         }
 
         Ok(())

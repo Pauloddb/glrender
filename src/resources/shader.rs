@@ -23,8 +23,9 @@ pub enum ShaderError {
 
 #[derive(Debug)]
 pub struct Shader<'ctx> {
-    ctx: &'ctx glow::Context,
-    id: glow::NativeShader,
+    pub(crate) ctx: &'ctx glow::Context,
+    pub(crate) id: glow::NativeShader,
+    pub(crate) stype: ShaderType,
 }
 
 impl<'ctx> Shader<'ctx> {
@@ -51,7 +52,11 @@ impl<'ctx> Shader<'ctx> {
             id
         };
 
-        Ok(Self { ctx, id })
+        Ok(Self {
+            ctx,
+            id,
+            stype: shader_type,
+        })
     }
 }
 

@@ -159,7 +159,7 @@ pub struct VertexArray<'ctx, 'buffer> {
 
 impl<'ctx, 'buffer> VertexArray<'ctx, 'buffer> {
     pub fn new(ctx: &'ctx glow::Context) -> Result<Self, String> {
-        let id = unsafe { ctx.create_vertex_array()? };
+        let id = unsafe { ctx.create_named_vertex_array()? };
 
         let (max_bindings, max_attributes, max_relative_offset, max_stride) = unsafe {
             (

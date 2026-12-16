@@ -49,7 +49,7 @@ pub struct Buffer<'ctx> {
 
 impl<'ctx> Buffer<'ctx> {
     pub fn new(ctx: &'ctx glow::Context, target: BufferTarget) -> Result<Self, String> {
-        let id = unsafe { ctx.create_buffer()? };
+        let id = unsafe { ctx.create_named_buffer()? };
 
         Ok(Self {
             ctx,

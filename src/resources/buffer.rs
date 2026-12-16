@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use glow::HasContext;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,10 +41,10 @@ pub enum BufferError {
 
 #[derive(Debug)]
 pub struct Buffer<'ctx> {
-    ctx: &'ctx glow::Context,
+    pub(crate) ctx: &'ctx glow::Context,
     pub(crate) id: glow::NativeBuffer,
     pub(crate) target: BufferTarget,
-    size: usize,
+    size: Cell<usize>,
 }
 
 impl<'ctx> Buffer<'ctx> {
@@ -53,14 +55,14 @@ impl<'ctx> Buffer<'ctx> {
             ctx,
             id,
             target,
-            size: 0,
+            size: Cell::new(0),
         })
     }
 
-    pub fn set_data<T: bytemuck::Pod>(&mut self, data: &[T], usage: BufferUsage) {
+    pub fn set_data<T: bytemuck::Pod>(&self, data: &[T], usage: BufferUsage) {
         let bytes: &[u8] = bytemuck::cast_slice(data);
 
-        self.size = bytes.len();
+        self.size.set(bytes.len());
 
         unsafe {
             self.ctx
@@ -75,7 +77,7 @@ impl<'ctx> Buffer<'ctx> {
     ) -> Result<(), BufferError> {
         let bytes: &[u8] = bytemuck::cast_slice(data);
 
-        if offset > self.size || bytes.len() > self.size - offset {
+        if offset > self.size.get() || bytes.len() > self.size.get() - offset {
             return Err(BufferError::OutOfBounds);
         }
 

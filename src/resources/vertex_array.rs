@@ -120,19 +120,50 @@ pub enum AttributeFormatError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VertexArrayError {
     InvalidBufferTarget,
+    InvalidBindingIndex,
+    InvalidAttributeLocation,
+    InvalidAttributeOffset,
+    InvalidStride,
+    InvalidOffset,
+    ContextMismatch,
 }
 
 #[derive(Debug)]
-pub struct VertexArray<'ctx> {
+pub struct VertexArray<'ctx, 'buffer> {
     ctx: &'ctx glow::Context,
     id: glow::VertexArray,
+    buffers: Vec<Option<&'buffer Buffer<'ctx>>>,
+    element_buffer: Option<&'buffer Buffer<'ctx>>,
+
+    max_bindings: u32,
+    max_attributes: u32,
+    max_relative_offset: u32,
+    max_stride: usize,
 }
 
-impl<'ctx> VertexArray<'ctx> {
+impl<'ctx, 'buffer> VertexArray<'ctx, 'buffer> {
     pub fn new(ctx: &'ctx glow::Context) -> Result<Self, String> {
         let id = unsafe { ctx.create_vertex_array()? };
 
-        Ok(Self { ctx, id })
+        let (max_bindings, max_attributes, max_relative_offset, max_stride) = unsafe {
+            (
+                ctx.get_parameter_i32(glow::MAX_VERTEX_ATTRIB_BINDINGS) as u32,
+                ctx.get_parameter_i32(glow::MAX_VERTEX_ATTRIBS) as u32,
+                ctx.get_parameter_i32(glow::MAX_VERTEX_ATTRIB_RELATIVE_OFFSET) as u32,
+                ctx.get_parameter_i32(glow::MAX_VERTEX_ATTRIB_STRIDE) as usize,
+            )
+        };
+
+        Ok(Self {
+            ctx,
+            id,
+            buffers: Vec::new(),
+            element_buffer: None,
+            max_bindings,
+            max_attributes,
+            max_relative_offset,
+            max_stride,
+        })
     }
 
     pub(crate) fn bind(&self) {
@@ -142,9 +173,9 @@ impl<'ctx> VertexArray<'ctx> {
     }
 
     pub fn set_vertex_buffer(
-        &self,
+        &mut self,
         bind_idx: u32,
-        buffer: &Buffer,
+        buffer: &'buffer Buffer<'ctx>,
         stride: usize,
         offset: usize,
     ) -> Result<(), VertexArrayError> {
@@ -152,22 +183,48 @@ impl<'ctx> VertexArray<'ctx> {
             return Err(VertexArrayError::InvalidBufferTarget);
         }
 
-        unsafe {
-            self.ctx.vertex_array_vertex_buffer(
-                self.id,
-                bind_idx,
-                Some(buffer.id),
-                offset as i32,
-                stride as i32,
-            );
+        if !std::ptr::eq(self.ctx, buffer.ctx) {
+            return Err(VertexArrayError::ContextMismatch);
         }
+
+        if bind_idx >= self.max_bindings {
+            return Err(VertexArrayError::InvalidBindingIndex);
+        }
+
+        if stride > self.max_stride {
+            return Err(VertexArrayError::InvalidStride);
+        }
+
+        let stride = i32::try_from(stride).map_err(|_| VertexArrayError::InvalidStride)?;
+
+        let offset = i32::try_from(offset).map_err(|_| VertexArrayError::InvalidOffset)?;
+
+        let index = bind_idx as usize;
+
+        if self.buffers.len() <= index {
+            self.buffers.resize(index + 1, None);
+        }
+
+        unsafe {
+            self.ctx
+                .vertex_array_vertex_buffer(self.id, bind_idx, Some(buffer.id), offset, stride);
+        }
+
+        self.buffers[index] = Some(buffer);
 
         Ok(())
     }
 
-    pub fn set_element_buffer(&self, buffer: &Buffer) -> Result<(), VertexArrayError> {
+    pub fn set_element_buffer(
+        &mut self,
+        buffer: &'buffer Buffer<'ctx>,
+    ) -> Result<(), VertexArrayError> {
         if buffer.target != BufferTarget::ElementArray {
             return Err(VertexArrayError::InvalidBufferTarget);
+        }
+
+        if !std::ptr::eq(self.ctx, buffer.ctx) {
+            return Err(VertexArrayError::ContextMismatch);
         }
 
         unsafe {
@@ -175,13 +232,34 @@ impl<'ctx> VertexArray<'ctx> {
                 .vertex_array_element_buffer(self.id, Some(buffer.id));
         }
 
+        self.element_buffer = Some(buffer);
+
         Ok(())
     }
 
-    pub fn set_attribute(&self, location: u32, bind_idx: u32, format: VertexAttributeFormat) {
+    pub fn set_attribute(
+        &self,
+        location: u32,
+        bind_idx: u32,
+        format: VertexAttributeFormat,
+    ) -> Result<(), VertexArrayError> {
+        if location >= self.max_attributes {
+            return Err(VertexArrayError::InvalidAttributeLocation);
+        }
+
+        if bind_idx >= self.max_bindings {
+            return Err(VertexArrayError::InvalidBindingIndex);
+        }
+
+        let offset = u32::try_from(format.rel_offset)
+            .map_err(|_| VertexArrayError::InvalidAttributeOffset)?;
+
+        if offset > self.max_relative_offset {
+            return Err(VertexArrayError::InvalidAttributeOffset);
+        }
+
         let size = format.components as i32;
         let data_type = format.comp_type.into();
-        let offset = format.rel_offset as u32;
 
         unsafe {
             match format.interpretation {
@@ -210,18 +288,26 @@ impl<'ctx> VertexArray<'ctx> {
 
             self.ctx.enable_vertex_array_attrib(self.id, location);
         }
+
+        Ok(())
     }
 
-    pub fn set_binding_divisor(&self, bind_idx: u32, divisor: u32) {
+    pub fn set_binding_divisor(&self, bind_idx: u32, divisor: u32) -> Result<(), VertexArrayError> {
+        if bind_idx >= self.max_bindings {
+            return Err(VertexArrayError::InvalidBindingIndex);
+        }
+
         self.bind();
 
         unsafe {
             self.ctx.vertex_binding_divisor(bind_idx, divisor);
         }
+
+        Ok(())
     }
 }
 
-impl<'ctx> Drop for VertexArray<'ctx> {
+impl<'ctx, 'buffer> Drop for VertexArray<'ctx, 'buffer> {
     fn drop(&mut self) {
         unsafe {
             self.ctx.delete_vertex_array(self.id);

@@ -7,6 +7,7 @@ pub enum Primitive {
     Points,
     Lines,
     LineStrip,
+    LineLoop,
     Triangles,
     TriangleStrip,
     TriangleFan,
@@ -17,6 +18,7 @@ impl From<Primitive> for u32 {
         match value {
             Primitive::Points => glow::POINTS,
             Primitive::Lines => glow::LINES,
+            Primitive::LineLoop => glow::LINE_LOOP,
             Primitive::LineStrip => glow::LINE_STRIP,
             Primitive::Triangles => glow::TRIANGLES,
             Primitive::TriangleStrip => glow::TRIANGLE_STRIP,

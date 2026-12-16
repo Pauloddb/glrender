@@ -128,13 +128,29 @@ pub enum VertexArrayError {
     ContextMismatch,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IndexType {
+    UByte,
+    UShort,
+    UInt,
+}
+
+impl From<IndexType> for u32 {
+    fn from(value: IndexType) -> Self {
+        match value {
+            IndexType::UByte => glow::UNSIGNED_BYTE,
+            IndexType::UShort => glow::UNSIGNED_SHORT,
+            IndexType::UInt => glow::UNSIGNED_INT,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct VertexArray<'ctx, 'buffer> {
-    ctx: &'ctx glow::Context,
+    pub(crate) ctx: &'ctx glow::Context,
     id: glow::VertexArray,
     buffers: Vec<Option<&'buffer Buffer<'ctx>>>,
-    element_buffer: Option<&'buffer Buffer<'ctx>>,
-
+    element_buffer: Option<(&'buffer Buffer<'ctx>, IndexType)>,
     max_bindings: u32,
     max_attributes: u32,
     max_relative_offset: u32,
@@ -164,6 +180,10 @@ impl<'ctx, 'buffer> VertexArray<'ctx, 'buffer> {
             max_relative_offset,
             max_stride,
         })
+    }
+
+    pub(crate) fn index_type(&self) -> Option<IndexType> {
+        self.element_buffer.map(|(_, index_type)| index_type)
     }
 
     pub(crate) fn bind(&self) {
@@ -218,6 +238,7 @@ impl<'ctx, 'buffer> VertexArray<'ctx, 'buffer> {
     pub fn set_element_buffer(
         &mut self,
         buffer: &'buffer Buffer<'ctx>,
+        index_type: IndexType,
     ) -> Result<(), VertexArrayError> {
         if buffer.target != BufferTarget::ElementArray {
             return Err(VertexArrayError::InvalidBufferTarget);
@@ -232,7 +253,7 @@ impl<'ctx, 'buffer> VertexArray<'ctx, 'buffer> {
                 .vertex_array_element_buffer(self.id, Some(buffer.id));
         }
 
-        self.element_buffer = Some(buffer);
+        self.element_buffer = Some((buffer, index_type));
 
         Ok(())
     }

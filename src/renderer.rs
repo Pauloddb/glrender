@@ -157,6 +157,23 @@ impl From<CullFace> for u32 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PolygonMode {
+    Fill,
+    Line,
+    Point,
+}
+
+impl From<PolygonMode> for u32 {
+    fn from(value: PolygonMode) -> Self {
+        match value {
+            PolygonMode::Fill => glow::FILL,
+            PolygonMode::Line => glow::LINE,
+            PolygonMode::Point => glow::POINT,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RendererError {
     NoProgramBound,
 }
@@ -175,6 +192,12 @@ impl<'ctx> Renderer<'ctx> {
     pub fn set_viewport(&self, x: i32, y: i32, w: i32, h: i32) {
         unsafe {
             self.ctx.viewport(x, y, w, h);
+        }
+    }
+
+    pub fn set_polygon_mode(&self, mode: PolygonMode) {
+        unsafe {
+            self.ctx.polygon_mode(glow::FRONT_AND_BACK, mode.into());
         }
     }
 

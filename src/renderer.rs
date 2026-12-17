@@ -46,6 +46,58 @@ impl BitOr<ClearBuffer> for ClearBuffers {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlendFactor {
+    Zero,
+    One,
+    SrcColor,
+    DstColor,
+    OneMinusSrcColor,
+    OneMinusDstColor,
+    SrcAlpha,
+    DstAlpha,
+    OneMinusSrcAlpha,
+    OneMinusDstAlpha,
+}
+
+impl From<BlendFactor> for u32 {
+    fn from(value: BlendFactor) -> Self {
+        match value {
+            BlendFactor::Zero => glow::ZERO,
+            BlendFactor::One => glow::ONE,
+            BlendFactor::SrcColor => glow::SRC_COLOR,
+            BlendFactor::DstColor => glow::DST_COLOR,
+            BlendFactor::OneMinusSrcColor => glow::ONE_MINUS_SRC_COLOR,
+            BlendFactor::OneMinusDstColor => glow::ONE_MINUS_DST_COLOR,
+            BlendFactor::SrcAlpha => glow::SRC_ALPHA,
+            BlendFactor::DstAlpha => glow::DST_ALPHA,
+            BlendFactor::OneMinusSrcAlpha => glow::ONE_MINUS_SRC_ALPHA,
+            BlendFactor::OneMinusDstAlpha => glow::ONE_MINUS_DST_ALPHA,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlendEquation {
+    Add,
+    Subtract,
+    ReverseSubtract,
+    Min,
+    Max,
+}
+
+impl From<BlendEquation> for u32 {
+    fn from(value: BlendEquation) -> Self {
+        match value {
+            BlendEquation::Add => glow::FUNC_ADD,
+            BlendEquation::Subtract => glow::FUNC_SUBTRACT,
+            BlendEquation::ReverseSubtract => glow::FUNC_REVERSE_SUBTRACT,
+            BlendEquation::Min => glow::MIN,
+            BlendEquation::Max => glow::MAX,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RendererError {
     NoProgramBound,
 }
@@ -64,6 +116,51 @@ impl<'ctx> Renderer<'ctx> {
     pub fn set_viewport(&self, x: i32, y: i32, w: i32, h: i32) {
         unsafe {
             self.ctx.viewport(x, y, w, h);
+        }
+    }
+
+    pub fn set_blending(&self, enabled: bool) {
+        unsafe {
+            if enabled {
+                self.ctx.enable(glow::BLEND);
+            } else {
+                self.ctx.disable(glow::BLEND);
+            }
+        }
+    }
+
+    pub fn set_blend_func(&self, src: BlendFactor, dst: BlendFactor) {
+        unsafe {
+            self.ctx.blend_func(src.into(), dst.into());
+        }
+    }
+
+    pub fn set_blend_func_separate(
+        &self,
+        src_rgb: BlendFactor,
+        dst_rgb: BlendFactor,
+        src_alpha: BlendFactor,
+        dst_alpha: BlendFactor,
+    ) {
+        unsafe {
+            self.ctx.blend_func_separate(
+                src_rgb.into(),
+                dst_rgb.into(),
+                src_alpha.into(),
+                dst_alpha.into(),
+            );
+        }
+    }
+
+    pub fn set_blend_equation(&self, equation: BlendEquation) {
+        unsafe {
+            self.ctx.blend_equation(equation.into());
+        }
+    }
+
+    pub fn set_blend_equation_separate(&self, rgb: BlendEquation, alpha: BlendEquation) {
+        unsafe {
+            self.ctx.blend_equation_separate(rgb.into(), alpha.into());
         }
     }
 

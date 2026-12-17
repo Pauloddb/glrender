@@ -201,6 +201,12 @@ impl<'ctx> Renderer<'ctx> {
         }
     }
 
+    pub fn set_color_mask(&self, r: bool, g: bool, b: bool, a: bool) {
+        unsafe {
+            self.ctx.color_mask(r, g, b, a);
+        }
+    }
+
     pub fn set_scissor_test(&self, enabled: bool) {
         unsafe {
             if enabled {

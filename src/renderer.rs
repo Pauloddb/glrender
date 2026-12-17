@@ -125,6 +125,38 @@ impl From<DepthFunc> for u32 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrontFace {
+    Clockwise,
+    CounterClockwise,
+}
+
+impl From<FrontFace> for u32 {
+    fn from(value: FrontFace) -> Self {
+        match value {
+            FrontFace::Clockwise => glow::CW,
+            FrontFace::CounterClockwise => glow::CCW,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CullFace {
+    Front,
+    Back,
+    FrontAndBack,
+}
+
+impl From<CullFace> for u32 {
+    fn from(value: CullFace) -> Self {
+        match value {
+            CullFace::Front => glow::FRONT,
+            CullFace::Back => glow::BACK,
+            CullFace::FrontAndBack => glow::FRONT_AND_BACK,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RendererError {
     NoProgramBound,
 }
@@ -143,6 +175,28 @@ impl<'ctx> Renderer<'ctx> {
     pub fn set_viewport(&self, x: i32, y: i32, w: i32, h: i32) {
         unsafe {
             self.ctx.viewport(x, y, w, h);
+        }
+    }
+
+    pub fn set_face_culling(&self, enabled: bool) {
+        unsafe {
+            if enabled {
+                self.ctx.enable(glow::CULL_FACE);
+            } else {
+                self.ctx.disable(glow::CULL_FACE);
+            }
+        }
+    }
+
+    pub fn set_cull_face(&self, face: CullFace) {
+        unsafe {
+            self.ctx.cull_face(face.into());
+        }
+    }
+
+    pub fn set_front_face(&self, front_face: FrontFace) {
+        unsafe {
+            self.ctx.front_face(front_face.into());
         }
     }
 

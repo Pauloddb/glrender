@@ -178,6 +178,22 @@ impl<'ctx> Renderer<'ctx> {
         }
     }
 
+    pub fn set_scissor_test(&self, enabled: bool) {
+        unsafe {
+            if enabled {
+                self.ctx.enable(glow::SCISSOR_TEST);
+            } else {
+                self.ctx.disable(glow::SCISSOR_TEST);
+            }
+        }
+    }
+
+    pub fn set_scissor(&self, x: i32, y: i32, w: i32, h: i32) {
+        unsafe {
+            self.ctx.scissor(x, y, w, h);
+        }
+    }
+
     pub fn set_face_culling(&self, enabled: bool) {
         unsafe {
             if enabled {

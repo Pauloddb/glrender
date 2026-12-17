@@ -98,6 +98,33 @@ impl From<BlendEquation> for u32 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DepthFunc {
+    Never,
+    Less,
+    Equal,
+    LessEqual,
+    Greater,
+    NotEqual,
+    GreaterEqual,
+    Always,
+}
+
+impl From<DepthFunc> for u32 {
+    fn from(value: DepthFunc) -> Self {
+        match value {
+            DepthFunc::Never => glow::NEVER,
+            DepthFunc::Less => glow::LESS,
+            DepthFunc::Equal => glow::EQUAL,
+            DepthFunc::LessEqual => glow::LEQUAL,
+            DepthFunc::Greater => glow::GREATER,
+            DepthFunc::NotEqual => glow::NOTEQUAL,
+            DepthFunc::GreaterEqual => glow::GEQUAL,
+            DepthFunc::Always => glow::ALWAYS,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RendererError {
     NoProgramBound,
 }
@@ -161,6 +188,28 @@ impl<'ctx> Renderer<'ctx> {
     pub fn set_blend_equation_separate(&self, rgb: BlendEquation, alpha: BlendEquation) {
         unsafe {
             self.ctx.blend_equation_separate(rgb.into(), alpha.into());
+        }
+    }
+
+    pub fn set_depth_test(&self, enabled: bool) {
+        unsafe {
+            if enabled {
+                self.ctx.enable(glow::DEPTH_TEST);
+            } else {
+                self.ctx.disable(glow::DEPTH_TEST);
+            }
+        }
+    }
+
+    pub fn set_depth_write(&self, enabled: bool) {
+        unsafe {
+            self.ctx.depth_mask(enabled);
+        }
+    }
+
+    pub fn set_depth_func(&self, func: DepthFunc) {
+        unsafe {
+            self.ctx.depth_func(func.into());
         }
     }
 
